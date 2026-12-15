@@ -1,16 +1,16 @@
-# nano SIEM — Proxmox VE installer
+# nano SIEM: Proxmox VE installer
 
 One command stands up a complete, self-contained [nano](https://nano.rs) SIEM in a
 Proxmox VE LXC container: ClickHouse + PostgreSQL + Dragonfly + the nano
 API / search / jobs services + a Vector ingestion pipeline + the web UI, all behind
 a single nginx reverse proxy on port 80.
 
-This is the **SIEM-only** deployment — a running nano instance ready to receive
+This is the **SIEM-only** deployment: a running nano instance ready to receive
 logs. It does **not** provision endpoints, agents, Sysmon, or any Windows/AD lab
 plumbing. For a full lab (AD + Windows + Sysmon + Vector agents + Conduit MITM) use
 [nano-ludus](https://github.com/nano-rs/nano-ludus) instead.
 
-It runs the public open-core images from `ghcr.io/nano-rs` — no registry auth,
+It runs the public open-core images from `ghcr.io/nano-rs`, with no registry auth,
 nothing to build.
 
 ## Install
@@ -25,7 +25,7 @@ It creates an unprivileged Debian 12 LXC (Docker-capable: nesting + keyctl),
 installs Docker, pulls the open-core stack, and waits for the API to come up (first
 boot runs the ClickHouse migrations, so give it a few minutes).
 
-Tunables — export before running:
+Tunables (export before running):
 
 ```bash
 CORES=8 RAM=16384 DISK=100 \
@@ -62,12 +62,12 @@ and expected to work but have not yet been exercised.
 
 ## Resources
 
-The full open-core stack is real software — these are the defaults:
+The full open-core stack is real software. These are the defaults:
 
 | Resource | Default | Notes |
 |---|---|---|
 | CPU | 4 cores | practical floor |
-| RAM | 8 GB | the stack fits in 8 GB (ClickHouse capped at 2 GB in the compose); **12–16 GB recommended** for real volume — raise `RAM` and the ClickHouse memory limit together |
+| RAM | 8 GB | the stack fits in 8 GB (ClickHouse capped at 2 GB in the compose); **12 to 16 GB recommended** for real volume (raise `RAM` and the ClickHouse memory limit together) |
 | Disk | 40 GB | log storage grows with ingestion + retention (90-day hot default) |
 
 ## Access
@@ -76,7 +76,7 @@ The full open-core stack is real software — these are the defaults:
 |---|---|
 | **nano UI / API** | `http://<container-ip>` (nginx :80) |
 
-On first visit you're redirected to **`/setup`** to create the admin account — it's
+On first visit you're redirected to **`/setup`** to create the admin account. It's
 open until claimed, so do it promptly.
 
 > Over plain `http://<ip>` some browser security gates apply (e.g. `crypto.randomUUID`
@@ -86,7 +86,7 @@ open until claimed, so do it promptly.
 ## Sending logs
 
 The Vector pipeline accepts logs on several protocols (published on the container IP).
-Authenticate with the bearer token generated at install time — saved inside the
+Authenticate with the bearer token generated at install time, saved inside the
 container at `/root/nano.creds` and in `/opt/nano/.env` (`VECTOR_AUTH_TOKEN`).
 
 | Protocol | Endpoint |
@@ -106,7 +106,7 @@ curl -H "Authorization: Bearer <token>" \
 
 Events are searchable immediately as raw `message` + `source_type`. To extract
 structured fields (`process_name`, `src_ip`, …) deploy the relevant parsers from the
-in-app **Parser Repository** — open-core ships with none deployed.
+in-app **Parser Repository** (open-core ships with none deployed).
 
 ## Updating
 
@@ -123,9 +123,9 @@ instead of tracking `latest`, edit `NANO_VERSION` in `/opt/nano/.env` first.
 
 The installer is two small scripts:
 
-- **`scripts/install.sh`** — runs on the Proxmox host: creates the LXC and kicks off
+- **`scripts/install.sh`**: runs on the Proxmox host, creates the LXC, and kicks off
   the deploy. No dependency on community-scripts `build.func`.
-- **`scripts/deploy.sh`** — runs inside the container: installs Docker, pulls the
+- **`scripts/deploy.sh`**: runs inside the container, installs Docker, pulls the
   compose + ClickHouse/Vector/nginx configs straight from
   [`nano-rs/nano`](https://github.com/nano-rs/nano) (so this never drifts from
   upstream), and brings the stack up.
@@ -146,10 +146,10 @@ Everything lives in `/opt/nano` inside the container:
 The deploy applies exactly two adaptations to the upstream compose, both required to
 run in an **unprivileged** LXC:
 
-1. **Drops `dragonfly.ulimits.memlock`** — unlimited memlock can't be set in an
+1. **Drops `dragonfly.ulimits.memlock`**: unlimited memlock can't be set in an
    unprivileged LXC (`error setting rlimit type 8: operation not permitted`), which
    otherwise stops the container from starting. Dragonfly runs fine without it.
-2. **Swaps the Dragonfly image to the GHCR mirror** — `docker.dragonflydb.io`
+2. **Swaps the Dragonfly image to the GHCR mirror**: `docker.dragonflydb.io`
    intermittently times out; GHCR resolves reliably (NAN-1217).
 
 ## community-scripts catalog
@@ -165,4 +165,4 @@ This repo is [Apache-2.0](LICENSE). The `ct/` and `install/` scripts carry an MI
 header per community-scripts convention. The nano application it installs is AGPL-3.0.
 
 > Internal config keeps a `nanosiem` / `nanosiem_*` naming (it maps to the database,
-> users, and env vars the images expect) — that's intentional, not a typo.
+> users, and env vars the images expect). That's intentional, not a typo.
